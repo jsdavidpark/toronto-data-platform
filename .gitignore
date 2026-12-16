@@ -1,0 +1,14 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+# Secrets
+.env
+# Local data and warehouse files
+data/
+*.duckdb
+*.parquet
+# dbt
+transform/**/target/
+transform/**/logs/
+EOF

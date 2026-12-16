@@ -1,0 +1,1 @@
+Batch pipeline ingesting Bike Share Toronto data into a DuckDB warehouse, modeled with dbt and orchestrated by Airflow.
