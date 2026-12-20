@@ -1,6 +1,6 @@
 import duckdb
 
-# get recommendations for each attribute data type
+# get recommendations for each attribute data
 for feed in ["station_information", "station_status"]:
     # printing recommendations at the terminal
     print(f"\n=== {feed} ===")
