@@ -1,5 +1,7 @@
 from pathlib import Path
 import json
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import requests
 
 # menu where "station_information" and "station_status" resides
@@ -24,8 +26,8 @@ def fetch_feed(url):
 
 # base defaults to RAW_DIR  if not given
 def build_path(feed, last_updated, base=RAW_DIR):
-    
-    return base / feed / f"{last_updated}.json"
+    day = datetime.fronttimestamp(last_updated, TORONTO).date()
+    return base / feed / f"date={day}" / f"{last_updated}.json"
 
 # save JSON, but never overwrite an existing file.
 def save_raw(payload, path):
@@ -38,12 +40,12 @@ def save_raw(payload, path):
     path.write_text(json.dumps(payload))
     return True
 
-def main():
+def main(feeds=FEEDS):
     result = ""
 
     urls = get_feed_urls()
     # for each of our two feeds 
-    for feed in FEEDS:
+    for feed in feeds:
         payload = fetch_feed(urls[feed])
         path = build_path(feed, payload["last_updated"])
         
