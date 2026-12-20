@@ -21,7 +21,7 @@ STATUS_SELECT = """
         station.is_returning                AS is_returning,
         station.status                      AS status,
         to_timestamp(station.last_reported) AS last_reported_at,
-    FROM read_json_auto('{glob}')  AS file,
+    FROM read_json_auto('{files}')  AS file,
         unnest(file.data.stations) AS rows(station)
 """
 
@@ -42,7 +42,7 @@ LOAD_INFO = """
         
     QUALIFY row_number() OVER (
         PARTITION BY station.station_id
-        ORDER BY file.last_updated DESC
+        ORDER BY file.last_updated ASC
     ) = 1
 """
 

@@ -2,7 +2,9 @@ import time
 
 from datetime import datetime
 
-from toronto_data_platform.ingestion.gbfs import main
+from toronto_data_platform.ingestion.gbfs import main as extract
+from toronto_data_platform.load.load_gbfs import main as load
+from toronto_data_platform.load.empty_periods import main as build_empty_periods
 
 # import status every 60 seconds
 STATUS_EVERY_SECONDS = 60
@@ -24,11 +26,17 @@ while True:
         last_info_saved = now
 
     try:
-        main(feeds)
+        extract(feeds)
     except Exception as error:
-        print("This run failed:", error)
+        print("Extract failed:", error)
 
-    time.sleep(STATUS_EVERY_SECONDS)
+    try:
+        load()
+        build_empty_periods()
+    except Exception as error:
+        print("Load failed (next run will catch up):", error)
+ 
+    time.sleep(max(0,STATUS_EVERY_SECONDS - (time.time() - now)))
 
 
 

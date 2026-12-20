@@ -8,12 +8,12 @@ import requests
 DISCOVERY_URL = "https://toronto.publicbikesystem.net/customer/gbfs/v2/gbfs.json"
 FEEDS = ["station_information", "station_status"]
 RAW_DIR = Path("data/raw/gbfs")
+TORONTO = ZoneInfo("America/Toronto")
 
 def get_feed_urls():
     # download the menu and return {feed_name: url} for English feed
     response = requests.get(DISCOVERY_URL, timeout=10)
     response.raise_for_status()
-
     feeds = response.json()["data"]["en"]["feeds"]
     return {f["name"]: f["url"] for f in feeds}
 
@@ -26,7 +26,7 @@ def fetch_feed(url):
 
 # base defaults to RAW_DIR  if not given
 def build_path(feed, last_updated, base=RAW_DIR):
-    day = datetime.fronttimestamp(last_updated, TORONTO).date()
+    day = datetime.fromtimestamp(last_updated, TORONTO).date()
     return base / feed / f"date={day}" / f"{last_updated}.json"
 
 # save JSON, but never overwrite an existing file.
