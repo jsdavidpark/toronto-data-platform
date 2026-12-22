@@ -8,13 +8,8 @@ def test_finds_two_empty_periods(tmp_path, monkeypatch):
     # create temporary data folder
     monkeypatch.chdir(tmp_path)
     (tmp_path / "data").mkdir()
-    
-    with duckdb.connect("data/warehouse.duckdb") as connection:
-        connection.execute("""
-            CREATE TABLE stg_station_information AS
-            SELECT '1' AS station_id, 'King St' AS station_name
-        """)
 
+    with duckdb.connect("data/warehouse.duckdb") as connection:
         connection.execute("""
             CREATE TABLE stg_station_status (
                 station_id VARCHAR,
@@ -40,9 +35,9 @@ def test_finds_two_empty_periods(tmp_path, monkeypatch):
             result = connection.execute("SELECT time_empty FROM empty_periods ORDER BY empty_since")
             rows = result.fetchall()
 
+            # two periods: the first last 4 minutes, and second just started
             assert len(rows) == 2
 
-            # hard coded, first lasts 4 real minutes
             assert rows[0][0] == timedelta(minutes=4)
 
             assert rows[1][0] == timedelta(minutes=0)

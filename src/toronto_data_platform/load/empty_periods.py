@@ -1,9 +1,11 @@
 import duckdb
 
+WAREHOUSE_PATH = "data/warehouse.duckdb"
+
 BUILD_EMPTY_PERIODS = """
     CREATE OR REPLACE TABLE empty_periods AS
     
-    -- first, mark each row as empty or not
+    -- first, create table and add is_empty attribute
     WITH marked AS (
         SELECT
             station_id,
@@ -12,7 +14,7 @@ BUILD_EMPTY_PERIODS = """
         FROM stg_station_status
     ),
 
-    -- look at the previous minute for the same station
+    -- look at the previous snapshot for the same station
     with_previous AS (
         SELECT
             *,
@@ -43,33 +45,22 @@ BUILD_EMPTY_PERIODS = """
     ),
 
     -- one row per period, with its start time and length
-    periods AS (
-        SELECT
-            station_id,
-            period_number,
-            min(snapshot_at) AS empty_since,
-            max(snapshot_at) AS empty_until,
-            max(snapshot_at) - min(snapshot_at) AS time_empty
-        FROM numbered
-        WHERE is_empty
-        GROUP BY station_id, period_number
-    )
-
-    -- the table keeps everything, readers decide what to show
     SELECT
-        info.station_name,
-        periods.station_id,
-        periods.empty_since,
-        periods.empty_until,
-        periods.time_empty
-    FROM periods
-    JOIN stg_station_information AS info USING (station_id)
+        station_id,
+        min(snapshot_at) AS empty_since,
+        max(snapshot_at) AS empty_until,
+        max(snapshot_at) - min(snapshot_at) AS time_empty
+    FROM numbered
+    WHERE is_empty
+    GROUP BY station_id, period_number
 """
 
 def main():
-    connection = duckdb.connect("data/warehouse.duckdb")
-    print(connection.sql(BUILD_EMPTY_PERIODS))
-    connection.close()
+    with duckdb.connect(WAREHOUSE_PATH) as connection:
+        connection.execute(BUILD_EMPTY_PERIODS)
+
+        result = connection.execute("SELECT count(*) FROM empty_periods")
+        print("Found", result.fetchone()[0], "empty_periods")
 
 if __name__ == "__main__":
     main()
