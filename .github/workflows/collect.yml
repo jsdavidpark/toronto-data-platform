@@ -25,11 +25,17 @@ jobs:
 
             - run: uv run python -m toronto_data_platform.ingestion.collect_snapshot
             
+            - run: uv run python -m toronto_data_platform.load.load_gbfs
+
+            - run: uv run python -m toronto_data_platform.load.empty_periods
+
+            - run: uv run python -m toronto_data_platform.load.station_summary
+            
             # push the new snapshot with history to the data branch
             - run: |
                 cd history
                 git config user.name "github-actions[bot]"
                 git config user.email "github-actions[bot]@users.noreply.github.com"
-                git add snapshots
+                git add snapshots station_summary.parquet
                 git commit -m "Add snapshot"
                 git push
