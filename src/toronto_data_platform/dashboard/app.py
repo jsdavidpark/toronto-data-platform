@@ -3,11 +3,17 @@ import requests
 import streamlit as st
 
 from toronto_data_platform.dashboard.live_data import get_live_stations
+from toronto_data_platform.dashboard.history import add_station_names, get_station_history
 
 # keep the result for 60 seconds after the call, so visitors share one fetch
 @st.cache_data(ttl=60)
 def load_stations():
     return get_live_stations()
+
+# the history changes slowly, keep it for 5 minutes
+@st.cache_data(ttl=300)
+def load_history():
+    return get_station_history()
 
 # choosing colours for each case: (green=>bikes available; red=> no bikes; yellow=>full stations)
 def station_colour(row):
@@ -41,6 +47,7 @@ col3.metric("Full (0 docks)", full_count)
 # check freshness: stale data should be visible, not silent
 st.caption(f"Data as of {latest['snapshot_at'].max():%Y-%m-%d %H:%M} (Eastern Time)")
 
+# MAP
 map_data = latest[["Station Name", "Latitude", "Longitude", "Bikes Available", "Docks Available"]].copy()
 map_data["colour"] = map_data.apply(station_colour, axis=1)
 
@@ -65,9 +72,58 @@ st.pydeck_chart(pdk.Deck(
     tooltip={"text": "{Station Name}\nBikes: {Bikes Available}\nDocks: {Docks Available}"},
 ))
 
-table = latest[["Station Name", "Bikes Available", "Docks Available", "Capacity"]]
-table = table.sort_values("Bikes Available", ascending=False)
+# TABLES
 
-st.dataframe(table, hide_index=True)
+live_tab, history_tab = st.tabs(["Current", "History"])
 
+with live_tab:
 
+    table = latest[["Station Name", "Bikes Available", "Docks Available", "Capacity"]]
+    table = table.sort_values("Bikes Available", ascending=False)
+
+    st.dataframe(
+        table,
+        hide_index=True,
+        column_config={
+            "Station Name": st.column_config.TextColumn("Station", width="large"),
+            "Bikes Available": st.column_config.ProgressColumn(
+                "Bikes",
+                format="%d",
+                min_value=0,
+                max_value=int(table["Bikes Available"].max()),
+                color="green",
+            ),
+            "Docks Available": st.column_config.NumberColumn("Free docks", width="small"),
+            "Capacity": st.column_config.NumberColumn("Capacity", width="small"),
+        },
+    )
+
+with history_tab:
+    try:
+        history = load_history()
+    except OSError:
+        # the summary file could not be downloaded
+        st.warning("History is unavailable right now. The live map still works.")
+        st.stop()
+
+    history_table = add_station_names(history, latest)
+    history_table = history_table.head(20)
+
+    # hours are easier to read than minutes
+    history_table["Hours Empty"] = history_table["Minutes Empty"] / 60
+
+    st.dataframe(
+        history_table[["Station Name", "Hours Empty", "Times Empty"]],
+        hide_index=True,
+        column_config={
+            "Station Name": st.column_config.TextColumn("Station", width="large"),
+            "Hours Empty": st.column_config.ProgressColumn(
+                "Hours empty",
+                format="%.1f h",
+                min_value=0,
+                max_value=float(history_table["Hours Empty"].max()),
+                color="red",
+            ),
+            "Times Empty": st.column_config.NumberColumn("Times empty", width="small"),
+        },
+    )
