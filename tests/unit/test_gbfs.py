@@ -1,6 +1,8 @@
 import pytest
+import json
 from pathlib import Path
 from toronto_data_platform.ingestion.gbfs import build_path
+from toronto_data_platform.ingestion.gbfs import save_raw
 
 # test for each time and see the conversion from UTC to Toronto time is valid
 @pytest.mark.parametrize("timestamp, expected_date", [
@@ -17,6 +19,19 @@ def test_build_uses_toronto_date(timestamp, expected_date):
     # AssertionError if not true for each timestamp
     assert path == Path(f"raw/station_status/date={expected_date}/{timestamp}.json")
 
+def test_save_raw_overwrite(tmp_path):
+    path = tmp_path / "station_status" / "123.json"
+    
+    # "data": {
+    #   "stations": [
+    #       {"station_id": "7000", "num_bikes_available": 5,}
+    #   ]
+    assert save_raw({"bikes": 5}, path) is True
 
+    # check that overwrite doesn't happen on the same path
+    assert save_raw({"bikes": 99}, path) is False
+    
+    assert json.loads(path.read_text()) == {"bikes": 5}
+                    
 
 
