@@ -961,6 +961,11 @@ dependencies = [
     { name = "streamlit" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
@@ -968,6 +973,9 @@ requires-dist = [
     { name = "requests", specifier = ">=2.34.2" },
     { name = "streamlit", specifier = ">=1.68.0" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=9.2.0" }]
 
 [[package]]
 name = "typing-extensions"
