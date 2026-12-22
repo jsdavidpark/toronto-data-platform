@@ -1,0 +1,19 @@
+# CI to see if merges are fatal 
+name: Tests
+
+# run upon every push
+on: push
+
+jobs:
+  test:
+    # a fresh Linux computer from GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+      # download code
+      - uses: actions/checkout@v7
+      # install uv
+      - uses: astral-sh/setup-uv@v10.4.2
+      # automate the tests
+      - run: uv run pytest -v
+
