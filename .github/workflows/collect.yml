@@ -1,0 +1,35 @@
+name: Collect history
+
+on:
+    schedule:
+        - cron: "8,23,38,53  * * * *"
+
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+jobs:
+    collect:
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/checkout@v7
+              with:
+                ref: data
+                path: history
+            
+            - uses: astral-sh/setup-uv@v10.4.2
+
+            - run: uv run python -m toronto_data_platform.ingestion.collect.snapshot
+            
+            # push the new snapshot with history to the data branch
+            - run: |
+                cd history
+                git config user.name "github-actions[bot]"
+                git config user.email "github-actions[bot]@users.noreply.github.com"
+                git add snapshots
+                git commit -m "Add snapshot"
+                git push
