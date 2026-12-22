@@ -42,7 +42,7 @@ LOAD_INFO = """
         
     QUALIFY row_number() OVER (
         PARTITION BY station.station_id
-        ORDER BY file.last_updated ASC
+        ORDER BY file.last_updated DESC
     ) = 1
 """
 
