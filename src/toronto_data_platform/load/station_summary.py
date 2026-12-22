@@ -1,6 +1,8 @@
 import duckdb
+from pathlib import Path
 
 WAREHOUSE_PATH = "data/warehouse.duckdb" 
+
 
 BUILD_STATION_SUMMARY = """
     CREATE OR REPLACE TABLE station_summary AS 
@@ -17,8 +19,13 @@ BUILD_STATION_SUMMARY = """
 """
 
 def main():
+    #create the history folder if missing
+    Path("history").mkdir(exist_ok=True)
+
     with duckdb.connect(WAREHOUSE_PATH) as connection:
         connection.execute(BUILD_STATION_SUMMARY)
+
+        connection.execute("COPY station_summary TO 'history/station_summary.parquet'")
 
         result = connection.sql("""
             SELECT *
