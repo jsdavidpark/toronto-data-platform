@@ -62,7 +62,7 @@ view = pdk.ViewState(latitude=43.66, longitude=-79.39, zoom=11)
 st.pydeck_chart(pdk.Deck(
     layers=[layer],
     initial_view_state=view,
-    tooltip={"text": "{station_name}\nBikes: {Bikes Available}\nDocks: {Docks Available}"},
+    tooltip={"text": "{Station Name}\nBikes: {Bikes Available}\nDocks: {Docks Available}"},
 ))
 
 table = latest[["Station Name", "Bikes Available", "Docks Available", "Capacity"]]
