@@ -1,59 +1,54 @@
-import duckdb
 import pydeck as pdk
+import requests
 import streamlit as st
+
+from toronto_data_platform.dashboard.live_data import get_live_stations
+
+# keep the result for 60 seconds after the call, so visitors share one fetch
+@st.cache_data(ttl=60)
+def load_stations():
+    return get_live_stations()
+
+# choosing colours for each case: (green=>bikes available; red=> no bikes; yellow=>full stations)
+def station_colour(row):
+    # red: no bike
+    if row["Bikes Available"] == 0: # empty
+        return [220, 38, 38, 200]
+    # yellow: no docks
+    if row["Docks Available"] == 0: # full
+        return [245, 158, 11, 200] 
+    # green: bikes available and free docks
+    return [22, 163, 74, 200]
 
 st.title("Toronto Bike Share: Live Stations")
 
-
-try:
-    with duckdb.connect("data/warehouse.duckdb", read_only = True) as connection:    
-        latest = connection.sql("""
-            SELECT
-                info.station_name,
-                info.latitude,
-                info.longitude,
-                info.capacity,
-                status.bikes_available,
-                status.docks_available,
-                status.snapshot_at
-            FROM stg_station_status AS status
-            JOIN stg_station_information AS info USING (station_id)
-            WHERE status.snapshot_at = (SELECT max(snapshot_at) FROM stg_station_status)
-            AND status.is_renting
-        """).df() # .df() turns the result into streamlit interpretable table
-except duckdb.IOException:
-    st.warning("The warehouse is updating. Refresh in a few seconds.")
+try: 
+    latest = load_stations()
+except requests.RequestException: 
+    # API fail
+    st.warning("Bike Share data is unavailable right now. Try again in a minute.")
     st.stop()
 
-# list of empty and full counts for every station
-empty_count = (latest["bikes_available"] == 0).sum()
-full_count = (latest["docks_available"] == 0).sum()
+empty_count = (latest["Bikes Available"] == 0).sum()
+full_count = (latest["Docks Available"] == 0).sum()
 
-# text output layout
+# show the three numbers side by side
 col1, col2, col3 = st.columns(3)
 col1.metric("Stations open", len(latest))
 col2.metric("Empty (0 bikes)", empty_count)
 col3.metric("Full (0 docks)", full_count)
 
 # check freshness: stale data should be visible, not silent
-st.caption(f"Data as of {latest['snapshot_at'].max():%Y-%m-%d %H:%M}")
+st.caption(f"Data as of {latest['snapshot_at'].max():%Y-%m-%d %H:%M} (Eastern Time)")
 
-# choosing colours for each case: (green=>bikes available; red=> no bikes; yellow=>full stations)
-def station_colour(row):
-    if row["bikes_available"] == 0: # empty
-        return [220, 38, 38, 200]
-    if row["docks_available"] == 0: # full
-        return [245, 158, 11, 200] 
-    return [22, 163, 74, 200]
-
-
-latest["colour"] = latest.apply(station_colour, axis=1)
+map_data = latest[["Station Name", "Latitude", "Longitude", "Bikes Available", "Docks Available"]].copy()
+map_data["colour"] = map_data.apply(station_colour, axis=1)
 
 # map specification for colour and marker rescale
 layer = pdk.Layer(
     "ScatterplotLayer",
-    data=latest,
-    get_position=["longitude", "latitude"],
+    data=map_data,
+    get_position=["Longitude", "Latitude"],
     get_fill_color="colour",
     get_radius=25,
     radius_min_pixels=3,
@@ -63,15 +58,16 @@ layer = pdk.Layer(
 
 view = pdk.ViewState(latitude=43.66, longitude=-79.39, zoom=11)
 
-# store station name, bikes available, and docks_available
+# store station name, bikes available, and Docks Available
 st.pydeck_chart(pdk.Deck(
     layers=[layer],
     initial_view_state=view,
-    tooltip={"text": "{station_name}\nBikes: {bikes_available}\nDocks: {docks_available}"},
+    tooltip={"text": "{station_name}\nBikes: {Bikes Available}\nDocks: {Docks Available}"},
 ))
 
-# most bikes at the top; colour is for the map only
-st.dataframe(
-    latest.drop(columns="colour").sort_values("bikes_available", ascending=False),
-    hide_index=True,
-)
+table = latest[["Station Name", "Bikes Available", "Docks Available", "Capacity"]]
+table = table.sort_values("Bikes Available", ascending=False)
+
+st.dataframe(table, hide_index=True)
+
+
