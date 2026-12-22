@@ -11,4 +11,10 @@ data/
 # dbt
 transform/**/target/
 transform/**/logs/
-EOF
+
+# Editor and tool settings
+.agents/
+.vscode/
+
+# Local history snapshots
+history/
