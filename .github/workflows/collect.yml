@@ -2,7 +2,7 @@ name: Collect history
 
 on:
     schedule:
-        - cron: "8,23,38,53  * * * *"
+        - cron: "8,23,38,53 * * * *"
 
     workflow_dispatch:
 
@@ -23,7 +23,7 @@ jobs:
             
             - uses: astral-sh/setup-uv@v10.4.2
 
-            - run: uv run python -m toronto_data_platform.ingestion.collect.snapshot
+            - run: uv run python -m toronto_data_platform.ingestion.collect_snapshot
             
             # push the new snapshot with history to the data branch
             - run: |
