@@ -77,28 +77,21 @@ st.pydeck_chart(pdk.Deck(
 live_tab, history_tab = st.tabs(["Current", "History"])
 
 with live_tab:
+    # most empty docks first
+    table = latest.sort_values("Docks Available", ascending=False)
+    
+    # shorter names, so the table fits on a phone
+    table = table.rename(columns={
+        "Station Name": "Station",
+        "Bikes Available": "Bikes",
+        "Docks Available": "Free docks",
+    })
+    table = table[["Station", "Free docks", "Bikes", "Capacity"]]
 
-    table = latest[["Station Name", "Bikes Available", "Docks Available", "Capacity"]]
-    table = table.sort_values("Bikes Available", ascending=False)
-
-    st.dataframe(
-        table,
-        hide_index=True,
-        column_config={
-            "Station Name": st.column_config.TextColumn("Station", width="large"),
-            "Bikes Available": st.column_config.ProgressColumn(
-                "Bikes",
-                format="%d",
-                min_value=0,
-                max_value=int(table["Bikes Available"].max()),
-                color="green",
-            ),
-            "Docks Available": st.column_config.NumberColumn("Free docks", width="small"),
-            "Capacity": st.column_config.NumberColumn("Capacity", width="small"),
-        },
-    )
+    st.table(table, border="horizontal", hide_index=True, height=500)
 
 with history_tab:
+
     try:
         history = load_history()
     except OSError:
@@ -106,24 +99,20 @@ with history_tab:
         st.warning("History is unavailable right now. The live map still works.")
         st.stop()
 
+    # already sorted, station with longest hours empty first
     history_table = add_station_names(history, latest)
-    history_table = history_table.head(20)
 
-    # hours are easier to read than minutes
-    history_table["Hours Empty"] = history_table["Minutes Empty"] / 60
+    # compute hours for display
+    history_table["Hours empty"] = history_table["Minutes Empty"] / 60
 
-    st.dataframe(
-        history_table[["Station Name", "Hours Empty", "Times Empty"]],
-        hide_index=True,
-        column_config={
-            "Station Name": st.column_config.TextColumn("Station", width="large"),
-            "Hours Empty": st.column_config.ProgressColumn(
-                "Hours empty",
-                format="%.1f h",
-                min_value=0,
-                max_value=float(history_table["Hours Empty"].max()),
-                color="red",
-            ),
-            "Times Empty": st.column_config.NumberColumn("Times empty", width="small"),
-        },
-    )
+
+    history_table = history_table.rename(columns={
+        "Station Name": "Station",
+        "Times Empty": "Times empty",
+    })
+    history_table = history_table[["Station", "Hours empty", "Times empty"]]
+    
+    # show one decimal, like 2.3
+    history_table = history_table.style.format({"Hours empty": "{:.1f}"})
+
+    st.table(history_table, border="horizontal", hide_index=True, height=500)
