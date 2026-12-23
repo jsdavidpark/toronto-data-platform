@@ -74,11 +74,22 @@ st.pydeck_chart(pdk.Deck(
 
 # TABLES
 
+search = st.text_input("Search for a station", placeholder="Try: King St")
+
+search = search.strip()
+
+matches = latest["Station Name"].str.contains(search, case=False, regex=False)
+found = latest[matches]
+
+if found.empty:
+    st.info("No station matches your search.")
+    st.stop()
+    
 live_tab, history_tab = st.tabs(["Current", "History"])
 
 with live_tab:
     # most empty docks first
-    table = latest.sort_values("Docks Available", ascending=False)
+    table = found.sort_values("Docks Available", ascending=False)
     
     # shorter names, so the table fits on a phone
     table = table.rename(columns={
@@ -100,7 +111,7 @@ with history_tab:
         st.stop()
 
     # already sorted, station with longest hours empty first
-    history_table = add_station_names(history, latest)
+    history_table = add_station_names(history, found)
 
     # compute hours for display
     history_table["Hours empty"] = history_table["Minutes Empty"] / 60
