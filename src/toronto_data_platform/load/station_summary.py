@@ -3,6 +3,8 @@ from pathlib import Path
 
 WAREHOUSE_PATH = "data/warehouse.duckdb" 
 
+# from DuckDB table, compute times empty and hours empty
+
 
 BUILD_STATION_SUMMARY = """
     CREATE OR REPLACE TABLE station_summary AS 

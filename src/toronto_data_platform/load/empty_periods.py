@@ -59,6 +59,7 @@ def main():
     with duckdb.connect(WAREHOUSE_PATH) as connection:
         connection.execute(BUILD_EMPTY_PERIODS)
 
+        # count the empty periods
         result = connection.execute("SELECT count(*) FROM empty_periods")
         print("Found", result.fetchone()[0], "empty_periods")
 
