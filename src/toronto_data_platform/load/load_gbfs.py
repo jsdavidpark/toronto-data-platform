@@ -4,6 +4,7 @@ import duckdb
 
 WAREHOUSE_PATH = "data/warehouse.duckdb"
 
+# unravel parquets and put them in SQL
 LOAD_STATUS = """
     CREATE OR REPLACE TABLE stg_station_status AS
     SELECT

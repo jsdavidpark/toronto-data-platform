@@ -10,13 +10,14 @@ def test_history_gives_longest():
         "minutes_empty": [15, 60],
     })
 
+    # fake live stations
     stations = pd.DataFrame({
         "station_id": ["1", "2"],
         "Station Name": ["King St", "Queen St"],
     })
-    
     table = add_station_names(history, stations)
 
+    # Queen St empty longest, first in list
     assert table["Station Name"].tolist() == ["Queen St", "King St"]
 
     assert table["Minutes Empty"].tolist() == [60, 15]
